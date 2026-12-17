@@ -4,6 +4,7 @@
 !/LICENSE
 !/README.md
 !/README_zh.md
+!/SPKD.pdf
 !/requirements.txt
 !/spkd/*.py
 !/tests/*.py

@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://arxiv.org/abs/2612.14931"><img alt="arXiv 2612.14931" src="https://img.shields.io/badge/arXiv-2612.14931-B52336?style=flat-square"></a>
-  <a href="https://arxiv.org/pdf/2612.14931"><img alt="Paper PDF" src="https://img.shields.io/badge/Paper-PDF-8A1727?style=flat-square"></a>
+  <a href="SPKD.pdf"><img alt="Latest PDF" src="https://img.shields.io/badge/Latest-PDF-8A1727?style=flat-square"></a>
   <a href="docs/reproduction.md"><img alt="Reproduction guide" src="https://img.shields.io/badge/Guide-Reproduction-334155?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-374151?style=flat-square"></a>
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-334155?style=flat-square">
