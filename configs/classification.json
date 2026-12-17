@@ -1,0 +1,193 @@
+{
+  "standard": [
+    "agnews",
+    "dbpedia",
+    "yahoo",
+    "yelp",
+    "amazon"
+  ],
+  "long": [
+    "mnli",
+    "cb",
+    "wic",
+    "copa",
+    "qqp",
+    "boolqa",
+    "rte",
+    "imdb",
+    "yelp",
+    "amazon",
+    "sst2",
+    "dbpedia",
+    "agnews",
+    "multirc",
+    "yahoo"
+  ],
+  "tasks": {
+    "agnews": {
+      "folder": "TC/agnews",
+      "labels": [
+        "World",
+        "Sports",
+        "Business",
+        "Science or Technology"
+      ],
+      "train": 4000,
+      "test": 7600
+    },
+    "amazon": {
+      "folder": "SC/amazon",
+      "labels": [
+        "very negative",
+        "negative",
+        "neutral",
+        "positive",
+        "very positive"
+      ],
+      "train": 5000,
+      "test": 7600
+    },
+    "boolqa": {
+      "folder": "BoolQA/BoolQA",
+      "labels": [
+        "True",
+        "False"
+      ],
+      "train": 2000,
+      "test": 3270
+    },
+    "cb": {
+      "folder": "NLI/CB",
+      "labels": [
+        "entailment",
+        "contradiction",
+        "neutral"
+      ],
+      "train": 250,
+      "test": 56
+    },
+    "copa": {
+      "folder": "COPA/COPA",
+      "labels": [
+        "A",
+        "B"
+      ],
+      "train": 400,
+      "test": 100
+    },
+    "dbpedia": {
+      "folder": "TC/dbpedia",
+      "labels": [
+        "Company",
+        "Educational Institution",
+        "Artist",
+        "Athlete",
+        "Office Holder",
+        "Mean of Transportation",
+        "Building",
+        "Natural Place",
+        "Village",
+        "Animal",
+        "Plant",
+        "Album",
+        "Film",
+        "Written Work"
+      ],
+      "train": 14000,
+      "test": 7600
+    },
+    "imdb": {
+      "folder": "SC/IMDB",
+      "labels": [
+        "Good",
+        "Bad"
+      ],
+      "train": 2000,
+      "test": 7576
+    },
+    "mnli": {
+      "folder": "NLI/MNLI",
+      "labels": [
+        "neutral",
+        "entailment",
+        "contradiction"
+      ],
+      "train": 3000,
+      "test": 7469
+    },
+    "multirc": {
+      "folder": "MultiRC/MultiRC",
+      "labels": [
+        "False",
+        "True"
+      ],
+      "train": 2000,
+      "test": 3987
+    },
+    "qqp": {
+      "folder": "QQP/QQP",
+      "labels": [
+        "False",
+        "True"
+      ],
+      "train": 2000,
+      "test": 7599
+    },
+    "rte": {
+      "folder": "NLI/RTE",
+      "labels": [
+        "contradiction",
+        "entailment"
+      ],
+      "train": 2000,
+      "test": 277
+    },
+    "sst2": {
+      "folder": "SC/SST-2",
+      "labels": [
+        "Good",
+        "Bad"
+      ],
+      "train": 2000,
+      "test": 872
+    },
+    "wic": {
+      "folder": "WiC/WiC",
+      "labels": [
+        "True",
+        "False"
+      ],
+      "train": 2000,
+      "test": 638
+    },
+    "yahoo": {
+      "folder": "TC/yahoo",
+      "labels": [
+        "Society & Culture",
+        "Science & Mathematics",
+        "Health",
+        "Education & Reference",
+        "Computers & Internet",
+        "Sports",
+        "Business & Finance",
+        "Entertainment & Music",
+        "Family & Relationships",
+        "Politics & Government"
+      ],
+      "train": 10000,
+      "test": 7600
+    },
+    "yelp": {
+      "folder": "SC/yelp",
+      "labels": [
+        "very negative",
+        "negative",
+        "neutral",
+        "positive",
+        "very positive"
+      ],
+      "train": 5000,
+      "test": 7600
+    }
+  }
+}

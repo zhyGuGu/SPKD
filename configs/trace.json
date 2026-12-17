@@ -1,0 +1,10 @@
+[
+  ["C-STANCE", 2000, 5, 16, "accuracy"],
+  ["FOMC", 496, 3, 16, "accuracy"],
+  ["MeetingBank", 692, 7, 256, "ROUGE-L"],
+  ["Py150", 2000, 5, 128, "edit similarity"],
+  ["ScienceQA", 2000, 3, 32, "first character"],
+  ["NumGLUE-cm", 81, 5, 32, "numeric accuracy"],
+  ["NumGLUE-ds", 325, 5, 32, "numeric accuracy"],
+  ["20Minuten", 200, 7, 192, "SARI"]
+]

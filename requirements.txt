@@ -1,0 +1,6 @@
+torch>=2.6,<3
+transformers>=5.3,<6
+peft>=0.18,<1
+safetensors>=0.5
+sentencepiece>=0.2
+pytest>=8
