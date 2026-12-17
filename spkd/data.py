@@ -140,15 +140,16 @@ def prepare(stream, source, output, order="A", wrappers=None):
                 report["train"][task.name] = file_id(path)
     write(output / "audit.json", report)
     test_manifest = {"stream": stream, "order": order}
+    train_manifest = {"stream": stream, "order": order, "files": report["train"],
+                      "source": report.get("source", "canonical")}
     if stream == "trace":
+        train_manifest["format"] = test_manifest["format"] = "trace-body-v2"
         test_manifest["source"] = report["source"]
         test_manifest["wrappers"] = {t.name: templates[t.name] if wrappers else t.prompt for t in specs}
     test_manifest["files"] = {t.name: file_id(output / "test" / (t.name + ".json")) for t in specs}
     write(output / "test" / "manifest.json", test_manifest)
 
-    write(output / "train" / "manifest.json", {
-        "stream": stream, "order": order, "files": report["train"],
-        "source": report.get("source", "canonical")})
+    write(output / "train" / "manifest.json", train_manifest)
     return {key: sum(t[key] for t in report["test"].values()) for key in next(iter(report["test"].values()))}
 
 

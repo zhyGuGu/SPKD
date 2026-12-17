@@ -44,7 +44,10 @@ def test_trace_protocol():
     assert result["op"] == 50 and result["bwt"] == pytest.approx(-10)
     with pytest.raises(ValueError):
         trace(order, {}, {})
+    import torch
+
     class Fake:
+        device = torch.device("cpu")
         eos = 1
         draw = 0
 
@@ -52,12 +55,20 @@ def test_trace_protocol():
             assert text == "" and trace
             return [4]
 
-        def generate(self, prompts, limit, sample):
+        @property
+        def tokenizer(self):
+            return self
+
+        def decode(self, ids, **kwargs):
+            return str(ids[0])
+
+        def generate(self, prompts, limit, sample, min_new_tokens):
+            assert min_new_tokens == 24
             assert limit == 128 and sample
             for _ in prompts:
                 self.draw += 1
                 yield (self.draw + 1,) * 128
-    bank = sample_bank(Fake(), tasks("trace")[2])
+    bank = sample_bank(Fake(), tasks("trace")[-1], 53, 8)
     assert len(bank.paths) == 32 and bank.synthetic
     assert all(len(p) == 128 and p[-1] != 1 for p in bank.paths)
 

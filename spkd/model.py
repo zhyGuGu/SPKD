@@ -6,6 +6,8 @@ import torch
 from torch import nn
 from safetensors.torch import load_file, save_file
 
+from .trace_sampling import SAMPLING_OPTIONS, encode_prompt
+
 
 class AdapterModel:
     def __init__(self, base, tokenizer):
@@ -104,19 +106,27 @@ class AdapterModel:
     @torch.no_grad()
     def load(self, path):
         saved = load_file(str(Path(path)), device="cpu")
+        self.load_weights(saved)
+
+    @torch.no_grad()
+    def load_weights(self, saved):
         weights = self.weights()
-        if saved.keys() != weights.keys():
+        if not isinstance(saved, dict) or saved.keys() != weights.keys():
             raise ValueError("Incompatible adapter")
         for key, p in weights.items():
             value = saved[key]
-            if value.shape != p.shape or value.dtype != p.dtype or not torch.isfinite(value).all():
+            if (not isinstance(value, torch.Tensor) or value.shape != p.shape or value.dtype != p.dtype
+                    or not torch.isfinite(value).all()):
                 raise ValueError("Invalid adapter tensor")
-            p.copy_(value)
+        for key, p in weights.items():
+            p.copy_(saved[key])
 
     def encode(self, prompt, text, *, trace=False):
         if self.seq2seq:
             return self.tokenizer.encode(prompt.replace("{text}", text), truncation=True, max_length=512)
-        cap = 1024 if trace else 512
+        if trace:
+            return encode_prompt(self.tokenizer, prompt, text)
+        cap = 512
         ids = self.tokenizer.encode(text, add_special_tokens=False)
         if len(ids) > cap:
             keep = text[text.rfind("\nQuestion:"):] if "\nQuestion:" in text else ""
@@ -159,15 +169,16 @@ class AdapterModel:
         return core.lm_head(hidden[i, j]), ids[i, j + 1]
 
     @torch.inference_mode()
-    def generate(self, prompts, limit, sample=False):
+    def generate(self, prompts, limit, sample=False, min_new_tokens=0):
         from transformers import GenerationConfig
 
         self.net.eval()
         ids, mask = self.pad_rows(prompts, left=not self.seq2seq, fill=self.pad)
+        options = dict(SAMPLING_OPTIONS, min_new_tokens=min_new_tokens) if sample else {}
         config = GenerationConfig(do_sample=sample, num_beams=1, max_new_tokens=limit,
                                   eos_token_id=self.eos, pad_token_id=self.pad,
                                   decoder_start_token_id=getattr(self.net.config, "decoder_start_token_id", None),
-                                  forced_eos_token_id=None, use_cache=True)
+                                  forced_eos_token_id=None, use_cache=True, **options)
         generated = self.net.generate(input_ids=ids, attention_mask=mask, generation_config=config)
         offset = 1 if self.seq2seq else ids.shape[1]
         for seq in generated[:, offset:].tolist():

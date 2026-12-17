@@ -59,7 +59,7 @@ The [loss implementation](spkd/loss.py) works with packed target logits. The [tr
 
 ## Quickstart
 
-The demo and 26 tests run on CPU without downloading weights or data. We used Python 3.12.
+The demo and 40 tests run on CPU without downloading weights or data. We used Python 3.12.
 
 ```bash
 python -m venv .venv

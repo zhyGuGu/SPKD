@@ -26,11 +26,13 @@ def cli():
     fit.add_argument("--order", choices=("A", "B"), default="A")
     fit.add_argument("--seed", type=int)
     fit.add_argument("--objective", choices=["seq", *OBJECTIVES], required=True)
-    fit.add_argument("--k1", type=Path, help="Directory containing a first-task checkpoint")
+    fit.add_argument("--k1", type=Path, help="First-task directory or a frozen first-task .pt adapter")
     fit.add_argument("--stop", type=int, default=0, help="Last task to fit, zero means the full stream")
     fit.add_argument("--freeze-a", action="store_true", help="Freeze A after the first task")
     score.add_argument("--run", type=Path, required=True)
     score.add_argument("--stage", type=int)
+    score.add_argument("--clinc-inv", choices=("all", "seen"), default="all",
+                       help="CLINC150 validity inventory, independent of the evaluated tasks")
     score.add_argument("--batch-size", type=int, default=4)
     agg = cmds.add_parser("trace-metrics", help="Aggregate task scores from the TRACE evaluator")
     agg.add_argument("scores", type=Path)
@@ -59,7 +61,7 @@ def cli():
               args.freeze_a, args.k1, args.stop)
     else:
         evaluate(model, schedule, args.run, args.data, args.stage or len(schedule),
-                 args.out, args.batch_size)
+                 args.out, args.batch_size, args.clinc_inv)
 
 
 if __name__ == "__main__":

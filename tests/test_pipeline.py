@@ -89,3 +89,55 @@ def test_separate_train_and_test_and_reuse(tmp_path):
         evaluate(tiny("qwen2"), seq, out, data, 2, tmp_path / "wrongtest")
     assert len(read(tmp_path / "eval/scores.json")["tasks"]) == 2
     assert not torch.cuda.is_initialized()
+
+
+def test_legacy_k1_dictionary(tmp_path):
+    from spkd.checkpoint import load_first
+
+    task = Task("T01", "{text}", ("x",), 500, 11, 1000, 300)
+    model = tiny("qwen2")
+    weights = {k: torch.full_like(p, 0.25) for k, p in model.weights().items()}
+    file = tmp_path / "endpoint.pt"
+    state = {"identity": {"stage": "K1", "name": "Qwen_CLINC150_K1", "steps": 500,
+                          "parent": None}, "adapter": weights}
+    torch.save(state, file)
+    load_first(model, file, None, task, "clinc", "A", 53)
+    assert all(torch.equal(weights[k], p) for k, p in model.weights().items())
+    with pytest.raises(ValueError, match="order or seed"):
+        load_first(model, file, None, task, "clinc", "A", 1024)
+    state["identity"]["stage"] = "K2"
+    torch.save(state, file)
+    with pytest.raises(ValueError, match="first-task"):
+        load_first(model, file, None, task, "clinc", "A", 53)
+    torch.save(weights, file)
+    load_first(model, file, None, task, "clinc", "A", 53)
+    weights[next(iter(weights))].fill_(0.5)
+    weights[next(reversed(weights))].fill_(float("nan"))
+    torch.save(weights, file)
+    with pytest.raises(ValueError, match="tensor"):
+        load_first(model, file, None, task, "clinc", "A", 53)
+    assert all((p == 0.25).all() for p in model.weights().values())
+
+
+def test_clinc_evaluate_default_and_seen(tmp_path):
+    from spkd.stream import digest
+
+    model = tiny("qwen2")
+    seq = [Task(f"T{i:02d}", "{text}", (y,), 1, 4, 16, 1)
+           for i, y in enumerate("ab", 1)]
+    write(tmp_path / "run.json", dict(base=model.fingerprint, stream="clinc", order="A",
+                                      tasks=digest([t.__dict__ for t in seq])))
+    path = tmp_path / "K01.safetensors"
+    model.save(path)
+    write(tmp_path / "K01.json", dict(stage=1, file_id=file_id(path)))
+    (tmp_path / "test").mkdir()
+    first = tmp_path / "test/T01.json"
+    write(first, [["hello", "a"]])
+    write(tmp_path / "test/manifest.json", dict(stream="clinc", order="A", files={"T01": file_id(first)}))
+    model.generate = lambda inputs, limit: [model.target("b")]
+    for mode, options, inv in [("all", {}, 0), ("seen", {"clinc_inv": "seen"}, 1)]:
+        output = tmp_path / mode
+        evaluate(model, seq, tmp_path, tmp_path, 1, output, **options)
+        record = read(output / "scores.json")
+        assert record["macro_em"] == 0 and record["total_inv"] == inv
+        assert record["clinc_inv"] == mode

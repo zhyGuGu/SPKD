@@ -3,9 +3,11 @@ import math
 import torch
 from torch.nn.functional import cross_entropy
 
+from .checkpoint import load_first
 from .data import file_id, read, validate, write
 from .loss import distill
 from .stream import SAMPLING, Bank, digest, history, permutations
+from .trace_sampling import epochs, sample_bank, trace_history
 
 
 def label_bank(model, task, trace):
@@ -17,21 +19,9 @@ def label_bank(model, task, trace):
     return Bank(task.name, task.prompt, paths)
 
 
-def sample_bank(model, task):
-    prompt = model.encode(task.prompt, "", trace=True)
-    paths = {}
-    for _ in range(64):
-        for seq in model.generate([prompt] * 8, 128, sample=True):
-            if seq and seq[0] != model.eos:
-                paths[seq] = None
-            if len(paths) == 32:
-                return Bank(task.name, task.prompt, tuple(paths), True)
-    if len(paths) < 8:
-        raise RuntimeError("Fewer than eight unique generated paths after 512 draws")
-    return Bank(task.name, task.prompt, tuple(paths), True)
-
-
 def schedule(name, stream, seed, size, steps):
+    if stream == "trace":
+        return epochs(name, seed, size, steps)
     group = "classification" if stream in ("standard", "long") else stream
     task_seed = SAMPLING["shuffle"][group].get(str(seed), {}).get(name)
     if task_seed is None:
@@ -82,7 +72,8 @@ def fit_task(model, task, rows, banks, bank, stream, seed, objective):
     use_kd = bool(banks) and objective != "seq"
     if use_kd:
         model.snapshot()
-        rotation = history(banks, bank, 16 * task.steps, shared=stream == "clinc")
+        rotation = (trace_history(banks, seed, task.steps) if trace else
+                    history(banks, bank, 16 * task.steps, shared=stream == "clinc"))
     for i in range(1, task.steps + 1):
         current, views = [], []
         for _ in range(16):
@@ -90,9 +81,12 @@ def fit_task(model, task, rows, banks, bank, stream, seed, objective):
             ids = model.encode(task.prompt, x, trace=trace)
             current.append((ids, model.target(label, trace=trace)))
             if use_kd:
-                prompt, path, support = next(rotation)
-                carrier = x if support is not None else ""
-                source = ids if stream == "clinc" else model.encode(prompt, carrier, trace=trace)
+                item, path, support = next(rotation)
+                if trace:
+                    source = (list(item.prompt_ids) if item.synthetic else
+                              model.encode(item.prompt, x, trace=True))
+                else:
+                    source = ids if stream == "clinc" else model.encode(item, x)
                 views.append((source, path, support))
         optimizer.param_groups[0]["lr"] = 1e-4 * min(1.0, i / warmup)
         stats = step(model, optimizer, current, views, objective=objective,
@@ -106,6 +100,8 @@ def train(model, tasks, stream, order, data, out, seed, objective, freeze_a=Fals
     manifest = read(data / "train" / "manifest.json")
     if (manifest["stream"], manifest["order"]) != (stream, order):
         raise ValueError("Stream mismatch")
+    if stream == "trace" and manifest.get("format") != "trace-body-v2":
+        raise ValueError("Prepare TRACE again to preserve the original carrier text")
     if not 0 <= stop <= len(tasks):
         raise ValueError("Invalid stopping stage")
     out.mkdir(parents=True, exist_ok=False)
@@ -121,12 +117,7 @@ def train(model, tasks, stream, order, data, out, seed, objective, freeze_a=Fals
         bank = label_bank(model, task, trace)
         model.freeze_a = freeze_a and i > 1
         if i == 1 and k1:
-            binding = read(k1 / "K01.json")
-            file = k1 / "K01.safetensors"
-            if binding["identity"] != identity or file_id(file) != binding["file_id"]:
-                raise ValueError("Shared K1 identity or content mismatch")
-            model.load(file)
-            stats = {"shared": True}
+            stats = load_first(model, k1, identity, first, stream, order, seed)
         else:
             rows = validate(read(data / "train" / (task.name + ".json"),
                                  manifest["files"][task.name]), task, "train")
@@ -136,5 +127,10 @@ def train(model, tasks, stream, order, data, out, seed, objective, freeze_a=Fals
         model.save(path)
         write(path.with_suffix(".json"), dict(stage=i, name=task.name, identity=identity,
                                               file_id=file_id(path), last=stats))
-        if objective != "seq" and i < len(tasks) and (not stop or i < stop):
-            banks.append(bank or sample_bank(model, task))
+        if objective != "seq" and (i < (stop or len(tasks)) or i == len(tasks)):
+            if trace and not bank:
+                bank = sample_bank(model, task, seed, i)
+                write(out / f"K{i:02d}.bank.json", dict(task=task.name, prompt_ids=bank.prompt_ids,
+                                                       paths=bank.paths))
+            if i < len(tasks):
+                banks.append(bank)

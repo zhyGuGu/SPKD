@@ -53,6 +53,7 @@ class Bank:
     prompt: str
     paths: tuple[tuple[int, ...], ...]
     synthetic: bool = False
+    prompt_ids: tuple[int, ...] = ()
 
     def __post_init__(self):
         if not self.paths or not all(self.paths) or len(set(self.paths)) != len(self.paths):

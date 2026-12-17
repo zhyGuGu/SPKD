@@ -4,7 +4,14 @@ from .stream import digest
 from .train import label_bank
 
 
-def evaluate(model, tasks, run, data, stage, out, batch_size=4):
+def legal_paths(model, tasks, stage, task, stream, clinc_inv):
+    if clinc_inv not in ("all", "seen"):
+        raise ValueError("Expected all or seen")
+    inventory = tasks if stream == "clinc" and clinc_inv == "all" else tasks[:stage]
+    return {path for t in inventory if t.prompt == task.prompt for path in label_bank(model, t, False).paths}
+
+
+def evaluate(model, tasks, run, data, stage, out, batch_size=4, clinc_inv="all"):
     config = read(run / "run.json")
     if config["base"] != model.fingerprint:
         raise ValueError("Backbone or tokenizer mismatch")
@@ -19,6 +26,8 @@ def evaluate(model, tasks, run, data, stage, out, batch_size=4):
     model.load(path)
     trace = config["stream"] == "trace"
     report = read(data / "test" / "manifest.json")
+    if trace and report.get("format") != "trace-body-v2":
+        raise ValueError("Prepare TRACE again to preserve the original carrier text")
     if trace and report["source"] != config["source"]:
         raise ValueError("Mismatched TRACE sources")
     if any(report[k] != config[k] for k in ("order", "stream")):
@@ -42,11 +51,12 @@ def evaluate(model, tasks, run, data, stage, out, batch_size=4):
                                                    clean_up_tokenization_spaces=False) for o in outputs]
             write(out / (task.name + ".json"), predictions)
         else:
-            legal = {y for t in seen if t.prompt == task.prompt
-                     for y in label_bank(model, t, False).paths}
+            legal = legal_paths(model, tasks, stage, task, config["stream"], clinc_inv)
             targets = [model.target(label) for _, label in rows]
             scores[task.name] = strict_counts(outputs, targets, legal, model.eos)
     if not trace:
         result = classification(scores)
+        if config["stream"] == "clinc":
+            result["clinc_inv"] = clinc_inv
         write(out / "scores.json", result)
         print(result)

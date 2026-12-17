@@ -44,7 +44,9 @@ for method in seq unikd spkd; do
 done
 ```
 
-Use `--stage 5` or `--stage 10` in the evaluation command for earlier snapshots. Evaluation scores all seen tasks by exact token sequence with natural EOS and reports macro EM and total invalid count. Classification outputs contain aggregates only. The `--freeze-a` switch applies from the second task. For paired comparisons, supply the same `--k1`, order, data, prompt file, seed and backbone.
+To start from a frozen adapter, use `--k1 DIR` for a matching `K01.safetensors` and `K01.json` or pass `--k1 PATH/endpoint.pt` for an original first-task checkpoint. The loader reads tensor dictionaries on CPU with `weights_only=True`. It checks the stage and available metadata for wrapped adapters, then validates all parameter names, shapes, types and finite values before copying. A bare tensor dictionary does not identify its training data or seed. Verify its origin before reuse. The distribution contains no trained weights.
+
+Use `--stage 5` or `--stage 10` in the evaluation command for earlier snapshots. CLINC150 uses `--clinc-inv all` by default. Set `--clinc-inv seen` to count well-formed labels from later tasks as invalid. The selected mode is recorded in `scores.json`. Evaluation scores all seen tasks by exact token sequence with natural EOS and reports macro EM and total invalid count. Classification outputs contain aggregates only. The `--freeze-a` switch applies from the second task. For paired comparisons, supply the same `--k1`, order, data, prompt file, seed and backbone.
 
 ## 4. Standard and long classification streams
 
@@ -59,7 +61,7 @@ Repeat the shared first-task commands with matching `--stream` and `--data` valu
 
 ## 5. TRACE-8
 
-Use the [official TRACE release](https://github.com/BeyonderXX/TRACE). Download the benchmark archive linked from its README. Extract the eight task folders in `TRACE-Benchmark/LLM-CL-Benchmark_1000`. Preparation checks split sizes, separates task prompts from inputs and counts train/test overlap. It skips `eval.json` and the extra replay dataset.
+Prepare TRACE in a fresh directory if upgrading from an earlier release. The original input split preserves leading whitespace and the Py150 suffix inside the text field. Use the [official TRACE release](https://github.com/BeyonderXX/TRACE). Download the benchmark archive linked from its README. Extract the eight task folders in `TRACE-Benchmark/LLM-CL-Benchmark_1000`. Preparation checks split sizes, separates task prompts from inputs and counts train/test overlap. It skips `eval.json` and the extra replay dataset.
 
 ```bash
 export TRACE_ROOT="$DATA_ROOT/TRACE-Benchmark/LLM-CL-Benchmark_1000"
@@ -78,7 +80,7 @@ For multiple methods, use the shared first-task procedure in step 3. Use order B
 * `acquired` maps the first seven names to their scores immediately after learning each task.
 * `final` maps all eight names to final scores.
 
-Pass scores as fractions in [0, 1]. Run `python -m spkd trace-metrics PATH` for OP, BWT, old-task acquisition and final means, and the closed and open group means. BWT uses the seven earlier tasks. For exact comparisons, match the data release, templates, output limits and scorer version. The reference runner uses an input cap of 1,024 tokens for TRACE, a target cap of 256 and the generation library's sampling defaults for synthetic outputs. These implementation defaults have not been compared against the full archived TRACE pipeline.
+Pass scores as fractions in [0, 1]. Run `python -m spkd trace-metrics PATH` for OP, BWT, old-task acquisition and final means, and the closed and open group means. BWT uses the seven earlier tasks. For exact comparisons, match the data release, templates, output limits and scorer version. The TRACE input cap of 1,024 tokens includes both instruction and answer suffix. Long inputs keep the latest text that fits between them. Targets include natural EOS when it fits within 256 tokens. The trainer writes each generated bank to `KNN.bank.json` with its prompt IDs and token paths. See the protocol for the sampling settings.
 
 ### Optional TRACE scoring adapter
 

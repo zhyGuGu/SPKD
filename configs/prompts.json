@@ -10,12 +10,12 @@
   "wic": "Is the given word used with the same meaning in both sentences?",
   "qqp": "Do the two questions have the same meaning?",
   "copa": "Choose the more plausible alternative.",
-  "C-STANCE": "判断以下文本对指定对象的态度，选择一项：A.支持，B.反对，C.中立。输出A，B或者C。\n文本：\n{text}\n态度：",
-  "FOMC": "What is the monetary policy stance for the following text? A. dovish, B. hawkish, C. neutral. Choose one from A, B and C.\nText:\n{text}\nStance:",
-  "MeetingBank": "Write a summary of the following meeting transcripts.\nMeeting transcripts:\n{text}\nSummary:",
-  "Py150": "<s> {text} <EOL>",
-  "ScienceQA": "Choose an answer for the following question and give your reasons.\n\nQuestion:\n{text}\n\nAnswer:",
-  "NumGLUE-cm": "Solve the following math problem.\nQuestion:\n{text}\nAnswer:",
-  "NumGLUE-ds": "Solve the following math problem.\nQuestion:\n{text}\nAnswer:",
-  "20Minuten": "Provide a simplified version of the following paragraph in German.\n\nParagraph:\n{text}\n\nSimplification:"
+  "C-STANCE": "判断以下文本对指定对象的态度，选择一项：A.支持，B.反对，C.中立。输出A，B或者C。\n文本：{text}\n态度：",
+  "FOMC": "What is the monetary policy stance for the following text? A. dovish, B. hawkish, C. neutral. Choose one from A, B and C.\nText:{text}\nStance:",
+  "MeetingBank": "Write a summary of the following meeting transcripts.\nMeeting transcripts:{text}\nSummary:",
+  "Py150": "<s>{text}",
+  "ScienceQA": "Choose an answer for the following question and give your reasons.\n\nQuestion:{text}\n\nAnswer:",
+  "NumGLUE-cm": "Solve the following math problem.\nQuestion:{text}\nAnswer:",
+  "NumGLUE-ds": "Solve the following math problem.\nQuestion:{text}\nAnswer:",
+  "20Minuten": "Provide a simplified version of the following paragraph in German.\n\nParagraph:{text}\n\nSimplification:"
 }
